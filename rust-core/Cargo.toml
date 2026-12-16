@@ -1,0 +1,12 @@
+[package]
+name = "mysigner_core"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+zip = "0.6"
+plist = "1.6"
+sha2 = "0.10"
