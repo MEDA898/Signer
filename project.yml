@@ -17,6 +17,5 @@ targets:
         SWIFT_VERSION: "5.9"
         GENERATE_INFOPLIST_FILE: "YES"
         INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
-    dependencies:
-      - framework: rust-core/target/aarch64-apple-ios/release/libmysigner_core.a
-        embed: false
+        OTHER_LDFLAGS: "-L$(SRCROOT)/rust-core/target/aarch64-apple-ios/release -lmysigner_core"
+        LIBRARY_SEARCH_PATHS: "$(SRCROOT)/rust-core/target/aarch64-apple-ios/release"
