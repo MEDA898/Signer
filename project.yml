@@ -1,0 +1,22 @@
+name: MySigner
+options:
+  bundleIdPrefix: com.yourname
+  deploymentTarget:
+    iOS: "16.0"
+
+targets:
+  MySigner:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yourname.mysigner
+        CODE_SIGNING_ALLOWED: "NO"
+        SWIFT_VERSION: "5.9"
+        GENERATE_INFOPLIST_FILE: "YES"
+        INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
+    dependencies:
+      - framework: rust-core/target/aarch64-apple-ios/release/libmysigner_core.a
+        embed: false
