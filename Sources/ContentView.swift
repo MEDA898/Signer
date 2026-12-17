@@ -494,7 +494,8 @@ struct SignProgressView: View {
 
                 DispatchQueue.main.async { log("Упаковка подписанного IPA..."); progress = 0.8 }
                 let out = fm.temporaryDirectory.appendingPathComponent("Signed-\(UUID().uuidString).ipa")
-                try fm.zipItem(at: work, to: out)
+                // shouldKeepParent: false -> archive root contains Payload/ (required for a valid IPA)
+                try fm.zipItem(at: work, to: out, shouldKeepParent: false)
 
                 DispatchQueue.main.async {
                     signedIPA = out
