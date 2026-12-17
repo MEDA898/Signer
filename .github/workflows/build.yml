@@ -14,9 +14,27 @@ jobs:
       - name: Prepare AppIcon
         run: |
           mkdir -p Sources/Assets.xcassets/AppIcon.appiconset
-          if [ -f "680DE78D-0A74-425D-A440-F16CB6F13A7C.png" ]; then
-            cp "680DE78D-0A74-425D-A440-F16CB6F13A7C.png" Sources/Assets.xcassets/AppIcon.appiconset/
+          SRC="680DE78D-0A74-425D-A440-F16CB6F13A7C.png"
+          DST="Sources/Assets.xcassets/AppIcon.appiconset/icon-1024.png"
+          if [ -f "$SRC" ]; then
+            sips -z 1024 1024 "$SRC" --out "$DST"
           fi
+
+      - name: Fix Contents.json filename
+        run: |
+          cat > Sources/Assets.xcassets/AppIcon.appiconset/Contents.json << 'EOF'
+          {
+            "images" : [
+              {
+                "filename" : "icon-1024.png",
+                "idiom" : "universal",
+                "platform" : "ios",
+                "size" : "1024x1024"
+              }
+            ],
+            "info" : {"author" : "xcode", "version" : 1}
+          }
+          EOF
 
       - name: Install Rust
         run: |
