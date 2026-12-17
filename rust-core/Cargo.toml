@@ -1,13 +1,16 @@
 [package]
 name = "mysigner_core"
-version = "0.2.0"
+version = "0.3.0"
 edition = "2021"
 
 [lib]
 crate-type = ["staticlib"]
 
 [dependencies]
-zip = "0.6"
-plist = "1.6"
+zip = { version = "0.6", default-features = false, features = ["deflate"] }
+plist = "1"
 sha2 = "0.10"
-base64 = "0.21"
+apple-codesign = "0.29"
+
+[profile.release]
+opt-level = "s"
