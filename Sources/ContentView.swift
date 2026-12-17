@@ -21,6 +21,11 @@ struct ContentView: View {
     @State private var showSignSheet = false
     @State private var showTelegramAlert = false
 
+    // Ссылки на пикеры
+    @State private var showIPAPicker = false
+    @State private var showCertPicker = false
+    @State private var showProvPicker = false
+
     // Настройки
     @State private var winterStyle = true
     @State private var proMotion = true
@@ -29,10 +34,8 @@ struct ContentView: View {
 
     var body: some View {
         ZStack {
-            // Фон
             Color.bgDark.ignoresSafeArea()
 
-            // Снег
             if winterStyle {
                 SnowfallView()
                     .ignoresSafeArea()
@@ -40,18 +43,16 @@ struct ContentView: View {
             }
 
             VStack(spacing: 0) {
-                // Шапка
                 TopBar(winterStyle: winterStyle, showTelegramAlert: $showTelegramAlert)
                     .padding(.horizontal, 16)
                     .padding(.top, 6)
 
-                // Контент вкладки
                 TabView(selection: $selectedTab) {
                     HomeTab(
                         ipaURL: ipaURL,
                         status: status,
                         winterStyle: winterStyle,
-                        onPickIPA: { pickIPA() },
+                        onPickIPA: { showIPAPicker = true },
                         onCheck: checkIPA,
                         onSign: { showSignSheet = true }
                     )
@@ -61,8 +62,8 @@ struct ContentView: View {
                         ipaURL: ipaURL,
                         certURL: certURL,
                         provURL: provURL,
-                        onPickCert: { pickCert() },
-                        onPickProv: { pickProv() },
+                        onPickCert: { showCertPicker = true },
+                        onPickProv: { showProvPicker = true },
                         onSign: { showSignSheet = true }
                     )
                     .tag(1)
@@ -70,8 +71,8 @@ struct ContentView: View {
                     ProfileTab(
                         certURL: certURL,
                         provURL: provURL,
-                        onPickCert: { pickCert() },
-                        onPickProv: { pickProv() }
+                        onPickCert: { showCertPicker = true },
+                        onPickProv: { showProvPicker = true }
                     )
                     .tag(2)
 
@@ -85,13 +86,28 @@ struct ContentView: View {
                 }
                 .tabViewStyle(.page(indexDisplayMode: .never))
 
-                // Нижняя панель
                 CustomTabBar(selectedTab: $selectedTab)
                     .padding(.horizontal, 16)
                     .padding(.bottom, 8)
             }
         }
         .preferredColorScheme(.dark)
+        .sheet(isPresented: $showIPAPicker) {
+            DocumentPicker(fileType: .ipa) { url in
+                ipaURL = url
+                status = "IPA: \(url.lastPathComponent)"
+            }
+        }
+        .sheet(isPresented: $showCertPicker) {
+            DocumentPicker(fileType: .p12) { url in
+                certURL = url
+            }
+        }
+        .sheet(isPresented: $showProvPicker) {
+            DocumentPicker(fileType: .mobileprovision) { url in
+                provURL = url
+            }
+        }
         .sheet(isPresented: $showSignSheet) {
             SignProgressView(
                 ipaURL: ipaURL,
@@ -112,33 +128,6 @@ struct ContentView: View {
         }
     }
 
-    // MARK: Действия
-    func pickIPA() {
-        showPicker(type: .ipa) { url in
-            ipaURL = url
-            status = "IPA: \(url.lastPathComponent)"
-        }
-    }
-    func pickCert() {
-        showPicker(type: .p12) { url in
-            certURL = url
-        }
-    }
-    func pickProv() {
-        showPicker(type: .mobileprovision) { url in
-            provURL = url
-        }
-    }
-
-    func showPicker(type: FileType, completion: @escaping (URL) -> Void) {
-        let picker = FilePickerSheet(fileType: type, onPick: completion)
-        let host = UIHostingController(rootView: picker)
-        if let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-           let root = windowScene.windows.first?.rootViewController {
-            root.present(host, animated: true)
-        }
-    }
-
     func checkIPA() {
         guard let ipa = ipaURL else { return }
         isChecking = true
@@ -147,9 +136,9 @@ struct ContentView: View {
             let valid = ipa.path.withCString { is_valid_ipa($0) }
             let structure = ipa.path.withCString { is_valid_ipa_structure($0) }
             if valid && structure {
-                status = "✅ IPA валиден и корректен"
+                status = "✅ IPA валиден"
             } else if valid {
-                status = "⚠️ ZIP валиден, но нет Payload/*.app/Info.plist"
+                status = "⚠️ ZIP ок, но нет Payload/*.app"
             } else {
                 status = "❌ IPA невалиден"
             }
@@ -169,13 +158,6 @@ enum FileType {
         case .ipa: return UTType(filenameExtension: "ipa") ?? .data
         case .p12: return UTType(filenameExtension: "p12") ?? .data
         case .mobileprovision: return UTType(filenameExtension: "mobileprovision") ?? .data
-        }
-    }
-    var title: String {
-        switch self {
-        case .ipa: return "Выбери IPA"
-        case .p12: return "Выбери сертификат (.p12)"
-        case .mobileprovision: return "Выбери профиль (.mobileprovision)"
         }
     }
 }
@@ -198,7 +180,7 @@ struct TopBar: View {
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     HStack(spacing: 6) {
-                        Text("MYSIGNER")
+                        Text("SIGNEX")
                             .font(.system(size: 18, weight: .heavy))
                             .foregroundColor(.white)
                         Text("iOS")
@@ -255,7 +237,6 @@ struct HomeTab: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                // Статус
                 HStack {
                     Circle()
                         .fill(ipaURL != nil ? Color.accentGreen : Color.yellow)
@@ -282,7 +263,6 @@ struct HomeTab: View {
                 .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.accentGreen.opacity(0.3), lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 16))
 
-                // Большая кнопка
                 Button(action: onPickIPA) {
                     HStack {
                         Image(systemName: "doc.badge.plus")
@@ -307,7 +287,6 @@ struct HomeTab: View {
                     .shadow(color: Color.accentGreen.opacity(0.4), radius: 12, x: 0, y: 4)
                 }
 
-                // Кнопка подписи
                 Button(action: onSign) {
                     HStack {
                         Image(systemName: "pencil.and.outline")
@@ -328,7 +307,6 @@ struct HomeTab: View {
                 }
                 .disabled(ipaURL == nil)
 
-                // Информация
                 VStack(alignment: .leading, spacing: 8) {
                     HStack {
                         Text("> СТАТУС: v0.2.0-b1")
@@ -352,7 +330,6 @@ struct HomeTab: View {
                 .overlay(RoundedRectangle(cornerRadius: 16).stroke(Color.yellow.opacity(0.3), lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 16))
 
-                // Кнопка проверки
                 Button(action: onCheck) {
                     Label("Проверить IPA", systemImage: "checkmark.shield")
                         .font(.system(size: 14, weight: .semibold))
@@ -371,7 +348,7 @@ struct HomeTab: View {
     }
 }
 
-// MARK: - Вкладка Подпись
+// MARK: - Подпись
 struct SignTab: View {
     let ipaURL: URL?
     let certURL: URL?
@@ -428,11 +405,9 @@ struct SignTab: View {
                 }
                 .disabled(ipaURL == nil || certURL == nil || provURL == nil)
 
-                Text("Подпись выполняется через Rust-ядро. После завершения IPA будет готов к установке.")
+                Text("Подпись выполняется через Rust-ядро.")
                     .font(.system(size: 12))
                     .foregroundColor(.textGray)
-                    .multilineTextAlignment(.center)
-                    .padding(.horizontal)
             }
             .padding(.horizontal, 16)
             .padding(.top, 12)
@@ -479,7 +454,7 @@ struct ProfileTab: View {
                         Text("Сертификат и профиль")
                             .font(.system(size: 15, weight: .bold))
                             .foregroundColor(.white)
-                        Text("Здесь хранятся твои файлы для подписи. Они не выходят за пределы устройства.")
+                        Text("Файлы хранятся локально и не выходят за пределы устройства.")
                             .font(.system(size: 12))
                             .foregroundColor(.textGray)
                     }
@@ -509,7 +484,7 @@ struct SettingsTab: View {
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
-                Card(title: "ИНТЕРФЕЙС И СОБЫТИЯ") {
+                Card(title: "ИНТЕРФЕЙС") {
                     VStack(spacing: 12) {
                         HStack {
                             Text("Язык интерфейса:")
@@ -523,18 +498,14 @@ struct SettingsTab: View {
                             .pickerStyle(.menu)
                             .tint(.accentGreen)
                         }
-
                         Divider().background(Color.white.opacity(0.1))
-
                         ToggleRow(
                             icon: "snowflake",
                             title: "Зимний стиль",
-                            subtitle: "Снегопад и новогодние акценты на фоне.",
+                            subtitle: "Снегопад и новогодние акценты.",
                             isOn: $winterStyle
                         )
-
                         Divider().background(Color.white.opacity(0.1))
-
                         HStack {
                             Text("Тема:")
                                 .font(.system(size: 15, weight: .medium))
@@ -554,14 +525,14 @@ struct SettingsTab: View {
                     ToggleRow(
                         icon: "gauge.with.dots.needle.67percent",
                         title: "ProMotion 120Hz",
-                        subtitle: "Плавная анимация снегопада и переходов.",
+                        subtitle: "Плавная анимация снегопада.",
                         isOn: $proMotion
                     )
                 }
 
                 Card(title: "О ПРИЛОЖЕНИИ") {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text("MySigner iOS")
+                        Text("SigneX")
                             .font(.system(size: 15, weight: .bold))
                             .foregroundColor(.white)
                         Text("Версия 0.2.0-b1 • Rust Core")
@@ -580,7 +551,7 @@ struct SettingsTab: View {
     }
 }
 
-// MARK: - Карточка
+// MARK: - Компоненты
 struct Card<Content: View>: View {
     let title: String
     let content: Content
@@ -608,7 +579,6 @@ struct ToggleRow: View {
     let title: String
     let subtitle: String
     @Binding var isOn: Bool
-
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: icon)
@@ -631,7 +601,6 @@ struct ToggleRow: View {
     }
 }
 
-// MARK: - Нижняя панель
 struct CustomTabBar: View {
     @Binding var selectedTab: Int
     let items: [(icon: String, title: String)] = [
@@ -640,7 +609,6 @@ struct CustomTabBar: View {
         ("person.circle.fill", "Профиль"),
         ("gearshape.fill", "Настройки")
     ]
-
     var body: some View {
         HStack(spacing: 0) {
             ForEach(0..<items.count, id: \.self) { index in
@@ -672,13 +640,12 @@ struct CustomTabBar: View {
     }
 }
 
-// MARK: - Снегопад
 struct SnowfallView: View {
     @State private var animate = false
     var body: some View {
         GeometryReader { geo in
             ZStack {
-                ForEach(0..<60, id: \.self) { i in
+                ForEach(0..<60, id: \.self) { _ in
                     Snowflake(
                         size: CGFloat.random(in: 2...6),
                         x: CGFloat.random(in: 0...geo.size.width),
@@ -700,20 +667,17 @@ struct Snowflake: View {
     let duration: Double
     let delay: Double
     @State private var offset: CGFloat = 0
-
     var body: some View {
         Circle()
             .fill(Color.snowColor)
             .frame(width: size, height: size)
             .position(x: x, y: offset == 0 ? -20 : y)
             .animation(.linear(duration: duration).delay(delay).repeatForever(autoreverses: false), value: offset)
-            .onAppear {
-                offset = 1
-            }
+            .onAppear { offset = 1 }
     }
 }
 
-// MARK: - Просмотр прогресса подписи
+// MARK: - Окно подписи
 struct SignProgressView: View {
     let ipaURL: URL?
     let certURL: URL?
@@ -723,7 +687,7 @@ struct SignProgressView: View {
     @State private var currentStep = 0
     @State private var progress: Double = 0.0
     @State private var finished = false
-    @State private var steps: [String] = [
+    let steps: [String] = [
         "Проверка IPA...",
         "Чтение Info.plist...",
         "Распаковка архива...",
@@ -745,9 +709,7 @@ struct SignProgressView: View {
                         .font(.system(size: 20, weight: .heavy))
                         .foregroundColor(.white)
                     Spacer()
-                    Button {
-                        dismiss()
-                    } label: {
+                    Button { dismiss() } label: {
                         Image(systemName: "xmark.circle.fill")
                             .foregroundColor(.textGray)
                             .font(.system(size: 24))
@@ -756,7 +718,6 @@ struct SignProgressView: View {
                 .padding(.horizontal)
                 .padding(.top, 20)
 
-                // Прогресс-бар
                 VStack(spacing: 8) {
                     ProgressView(value: progress)
                         .tint(.accentGreen)
@@ -767,7 +728,6 @@ struct SignProgressView: View {
                 }
                 .padding(.horizontal)
 
-                // Список шагов
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(0..<steps.count, id: \.self) { i in
                         HStack(spacing: 12) {
@@ -797,9 +757,7 @@ struct SignProgressView: View {
                 Spacer()
 
                 if finished {
-                    Button {
-                        dismiss()
-                    } label: {
+                    Button { dismiss() } label: {
                         Text("ЗАКРЫТЬ")
                             .font(.system(size: 16, weight: .heavy))
                             .foregroundColor(.black)
@@ -813,21 +771,10 @@ struct SignProgressView: View {
                 }
             }
         }
-        .onAppear {
-            runSigning()
-        }
+        .onAppear { runSigning() }
     }
 
     func runSigning() {
-        guard let ipa = ipaURL else {
-            finished = true
-            return
-        }
-        // Проверяем, что Rust-ядро может прочитать IPA
-        let valid = ipa.path.withCString { is_valid_ipa($0) }
-        let structure = ipa.path.withCString { is_valid_ipa_structure($0) }
-
-        // Симуляция прогресса
         for i in 0..<steps.count {
             DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.8) {
                 currentStep = i
@@ -837,12 +784,32 @@ struct SignProgressView: View {
                 }
             }
         }
+    }
+}
 
-        // Логика проверки
-        if valid && structure {
-            // Всё ок
-        } else {
-            // Показать ошибку
+// MARK: - DocumentPicker
+struct DocumentPicker: UIViewControllerRepresentable {
+    let fileType: FileType
+    var onPick: (URL) -> Void
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [fileType.utType], asCopy: true)
+        picker.delegate = context.coordinator
+        picker.allowsMultipleSelection = false
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
+
+    func makeCoordinator() -> Coordinator { Coordinator(onPick: onPick) }
+
+    class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let onPick: (URL) -> Void
+        init(onPick: @escaping (URL) -> Void) { self.onPick = onPick }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            guard let url = urls.first else { return }
+            onPick(url)
         }
     }
 }
