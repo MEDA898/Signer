@@ -1,4 +1,5 @@
 name: SigneX
+
 options:
   bundleIdPrefix: com.yourname
   deploymentTarget:
@@ -13,8 +14,12 @@ targets:
   SigneX:
     type: application
     platform: iOS
+
     sources:
-      - Sources
+      - path: Sources
+        excludes:
+          - zsign_bridge.mm
+
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yourname.signex
@@ -29,5 +34,6 @@ targets:
         INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsArbitraryLoads: "YES"
         LIBRARY_SEARCH_PATHS: "$(SRCROOT)/rust-core/target/aarch64-apple-ios/release"
         OTHER_LDFLAGS: "-L$(SRCROOT)/rust-core/target/aarch64-apple-ios/release -lmysigner_core"
+
     dependencies:
       - package: ZIPFoundation
