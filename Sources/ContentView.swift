@@ -485,8 +485,16 @@ struct SignProgressView: View {
                 }
 
                 DispatchQueue.main.async { log("Инициализация сертификата и профиля..."); progress = 0.35 }
+                let parts = try extractP12(path: cert.path, password: password)
+                let tmpKeys = fm.temporaryDirectory.appendingPathComponent("keys_\(UUID().uuidString)")
+                try fm.createDirectory(at: tmpKeys, withIntermediateDirectories: true)
+                defer { try? fm.removeItem(at: tmpKeys) }
+                let certFile = tmpKeys.appendingPathComponent("cert.der")
+                let keyFile = tmpKeys.appendingPathComponent("key.der")
+                try parts.certDER.write(to: certFile)
+                try parts.keyPKCS8.write(to: keyFile)
                 var errBuf = [CChar](repeating: 0, count: 512)
-                let res = sign_app_folder(appURL.path, cert.path, password, prov.path, bundleId, &errBuf, 512)
+                let res = sign_app_folder_der(appURL.path, certFile.path, keyFile.path, prov.path, bundleId, &errBuf, 512)
                 if res != 0 {
                     let msg = String(cString: errBuf)
                     throw NSError(domain: "zsign", code: Int(res), userInfo: [NSLocalizedDescriptionKey: msg])
