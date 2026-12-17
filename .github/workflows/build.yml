@@ -50,40 +50,6 @@ jobs:
           echo "=== CHECKING LIB ==="
           ls -la target/aarch64-apple-ios/release/
 
-      - name: Build zsign for iOS
-        run: |
-          git clone --depth 1 https://github.com/zhlynn/zsign.git zsign
-          cd zsign
-          
-          # Проверяем структуру
-          echo "=== ZSIGN STRUCTURE ==="
-          ls -la
-          ls -la src 2>/dev/null || true
-          find . -maxdepth 3 -name "common.h" -o -name "zsign.h" | head -20
-          
-          mkdir -p build_ios
-          
-          # Собираем все .cpp
-          for f in $(find . -name "*.cpp" -not -path "*/build*" -not -path "*/third_party/*" -not -path "*/build_ios/*"); do
-            echo "Compiling $f"
-            xcrun --sdk iphoneos clang++ -arch arm64 -miphoneos-version-min=15.0 -std=c++11 \
-              -I src -I . -I common -I third_party/minizip \
-              -DZ_HAVE_OPENSSL=0 \
-              -c "$f" -o "build_ios/$(basename $f).o" 2>&1 || true
-          done
-          
-          # minizip
-          if [ -d third_party/minizip ]; then
-            for f in third_party/minizip/*.c; do
-              xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=15.0 \
-                -I third_party/minizip -c "$f" -o "build_ios/$(basename $f).o" 2>&1 || true
-            done
-          fi
-          
-          libtool -static -o ../libzsign.a build_ios/*.o 2>&1 || echo "libtool failed"
-          cd ..
-          ls -la libzsign.a || echo "WARNING: libzsign.a not created"
-
       - name: Install xcodegen
         run: brew install xcodegen
 
