@@ -1,4 +1,4 @@
-name: Build IPA
+name: Build SigneX
 
 on:
   push:
@@ -31,8 +31,8 @@ jobs:
 
       - name: Build unsigned IPA
         run: |
-          xcodebuild -project MySigner.xcodeproj \
-            -scheme MySigner \
+          xcodebuild -project SigneX.xcodeproj \
+            -scheme SigneX \
             -sdk iphoneos \
             -configuration Release \
             -derivedDataPath build \
@@ -43,11 +43,11 @@ jobs:
       - name: Package IPA
         run: |
           mkdir -p Payload
-          cp -r build/Build/Products/Release-iphoneos/MySigner.app Payload/
-          zip -r MySigner.ipa Payload
+          cp -r build/Build/Products/Release-iphoneos/SigneX.app Payload/
+          zip -r SigneX.ipa Payload
 
       - name: Upload IPA
         uses: actions/upload-artifact@v4
         with:
-          name: MySigner-ipa
-          path: MySigner.ipa
+          name: SigneX-ipa
+          path: SigneX.ipa
