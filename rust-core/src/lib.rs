@@ -3,9 +3,10 @@ use std::fs::{self, File};
 use std::io::Read;
 use std::path::Path;
 
-use apple_codesign::cryptography::parse_pfx_data;
+use apple_codesign::cryptography::InMemorySigningKeyPair;
 use apple_codesign::{SettingsScope, SigningSettings, UnifiedSigner};
 use sha2::{Digest, Sha256};
+use x509_certificate::CapturedX509Certificate;
 use zip::ZipArchive;
 
 fn make_string(value: String) -> *mut c_char {
@@ -27,7 +28,7 @@ fn find(hay: &[u8], needle: &[u8]) -> Option<usize> {
 
 #[no_mangle]
 pub extern "C" fn core_version() -> *mut c_char {
-    make_string("SigneX Rust Core 0.3 (apple-codesign)".into())
+    make_string("SigneX Rust Core 0.4".into())
 }
 
 #[no_mangle]
@@ -113,15 +114,18 @@ fn profile_entitlements_xml(profile: &[u8]) -> Result<String, String> {
     String::from_utf8(out).map_err(|e| e.to_string())
 }
 
-fn sign_impl(app: &str, p12: &str, password: &str, prov: &str) -> Result<(), String> {
+fn sign_der_impl(app: &str, cert_path: &str, key_path: &str, prov: &str) -> Result<(), String> {
     let app_path = Path::new(app);
     if !app_path.is_dir() {
         return Err(format!("Нет папки приложения: {app}"));
     }
 
-    let p12_data = fs::read(p12).map_err(|e| format!("Не прочитать .p12: {e}"))?;
-    let (cert, key) = parse_pfx_data(&p12_data, password)
-        .map_err(|e| format!("Ошибка .p12 (неверный пароль?): {e}"))?;
+    let cert_der = fs::read(cert_path).map_err(|e| format!("Сертификат не читается: {e}"))?;
+    let key_der = fs::read(key_path).map_err(|e| format!("Ключ не читается: {e}"))?;
+    let cert = CapturedX509Certificate::from_der(cert_der)
+        .map_err(|e| format!("Сертификат не разобран: {e}"))?;
+    let key = InMemorySigningKeyPair::from_pkcs8_der(&key_der)
+        .map_err(|e| format!("Ключ не разобран: {e}"))?;
 
     let prov_data = fs::read(prov).map_err(|e| format!("Не прочитать профиль: {e}"))?;
     let entitlements = profile_entitlements_xml(&prov_data)?;
@@ -149,18 +153,18 @@ fn sign_impl(app: &str, p12: &str, password: &str, prov: &str) -> Result<(), Str
 }
 
 #[no_mangle]
-pub unsafe extern "C" fn sign_app_folder(
+pub unsafe extern "C" fn sign_app_folder_der(
     folder: *const c_char,
-    p12: *const c_char,
-    password: *const c_char,
+    cert_der: *const c_char,
+    key_der: *const c_char,
     prov: *const c_char,
     _bundle_id: *const c_char,
     err_buf: *mut c_char,
     err_len: i32,
 ) -> i32 {
-    let args = (cstr(folder), cstr(p12), cstr(password), cstr(prov));
+    let args = (cstr(folder), cstr(cert_der), cstr(key_der), cstr(prov));
     let result = match args {
-        (Some(f), Some(p), Some(pw), Some(pr)) => sign_impl(&f, &p, &pw, &pr),
+        (Some(f), Some(c), Some(k), Some(p)) => sign_der_impl(&f, &c, &k, &p),
         _ => Err("Неверные аргументы".to_string()),
     };
     match result {
