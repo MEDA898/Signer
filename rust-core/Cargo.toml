@@ -1,6 +1,6 @@
 [package]
 name = "mysigner_core"
-version = "0.3.0"
+version = "0.4.0"
 edition = "2021"
 
 [lib]
@@ -11,6 +11,7 @@ zip = { version = "0.6", default-features = false, features = ["deflate"] }
 plist = "1"
 sha2 = "0.10"
 apple-codesign = "0.29"
+x509-certificate = "0.24"
 
 [profile.release]
 opt-level = "s"
