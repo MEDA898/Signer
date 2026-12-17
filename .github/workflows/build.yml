@@ -11,6 +11,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Prepare AppIcon
+        run: |
+          mkdir -p Sources/Assets.xcassets/AppIcon.appiconset
+          if [ -f "680DE78D-0A74-425D-A440-F16CB6F13A7C.png" ]; then
+            cp "680DE78D-0A74-425D-A440-F16CB6F13A7C.png" Sources/Assets.xcassets/AppIcon.appiconset/
+          fi
+
       - name: Install Rust
         run: |
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y
