@@ -4,7 +4,7 @@ use std::io::Read;
 use std::path::Path;
 
 use apple_codesign::cryptography::InMemorySigningKeyPair;
-use apple_codesign::{SettingsScope, SigningSettings, UnifiedSigner};
+use x509_certificate::signing::InMemorySigningKeyPair;
 use sha2::{Digest, Sha256};
 use x509_certificate::CapturedX509Certificate;
 use zip::ZipArchive;
