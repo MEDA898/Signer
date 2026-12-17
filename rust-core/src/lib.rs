@@ -45,4 +45,39 @@ pub extern "C" fn is_valid_ipa_structure(path: *const c_char) -> bool {
 }
 
 #[no_mangle]
-pub extern "C" fn sha256_file(path
+pub extern "C" fn sha256_file(path: *const c_char) -> *mut c_char {
+    let c_str = unsafe { CStr::from_ptr(path) };
+    let path_str = match c_str.to_str() {
+        Ok(s) => s,
+        Err(_) => return CString::new("").unwrap().into_raw(),
+    };
+    let mut file = match File::open(path_str) {
+        Ok(f) => f,
+        Err(_) => return CString::new("").unwrap().into_raw(),
+    };
+    let mut hasher = Sha256::new();
+    let mut buffer = [0u8; 8192];
+    loop {
+        let n = match file.read(&mut buffer) {
+            Ok(0) => break,
+            Ok(n) => n,
+            Err(_) => break,
+        };
+        hasher.update(&buffer[..n]);
+    }
+    let result = hasher.finalize();
+    let hex: String = result.iter().map(|b| format!("{:02x}", b)).collect();
+    CString::new(hex).unwrap().into_raw()
+}
+
+#[no_mangle]
+pub extern "C" fn core_version() -> *mut c_char {
+    CString::new("0.2.0").unwrap().into_raw()
+}
+
+#[no_mangle]
+pub extern "C" fn free_string(s: *mut c_char) {
+    if !s.is_null() {
+        unsafe { let _ = CString::from_raw(s); }
+    }
+}
