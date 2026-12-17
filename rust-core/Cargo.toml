@@ -10,3 +10,4 @@ crate-type = ["staticlib"]
 zip = "0.6"
 plist = "1.6"
 sha2 = "0.10"
+base64 = "0.21"
