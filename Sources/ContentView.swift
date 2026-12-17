@@ -128,7 +128,7 @@ struct TopBar: View {
                             .background(Color.accentGreen.opacity(0.15)).clipShape(Capsule())
                         if winterStyle { Image(systemName: "snowflake").foregroundColor(.accentGreen).font(.system(size: 14)) }
                     }
-                    Text("IPA Signer • zsign + Rust").font(.system(size: 11)).foregroundColor(.textGray)
+                    Text("IPA Signer • Rust").font(.system(size: 11)).foregroundColor(.textGray)
                 }
             }
             Spacer()
@@ -293,8 +293,11 @@ struct ProfileTab: View {
 
 // MARK: - Настройки
 struct SettingsTab: View {
-    @Binding var winterStyle: Bool, proMotion: Bool
-    @Binding var selectedLang: String, selectedTheme: String
+    @Binding var winterStyle: Bool
+    @Binding var proMotion: Bool
+    @Binding var selectedLang: String
+    @Binding var selectedTheme: String
+
     var body: some View {
         ScrollView {
             VStack(spacing: 16) {
@@ -307,7 +310,7 @@ struct SettingsTab: View {
                 Card(title: "О ПРИЛОЖЕНИИ") {
                     VStack(alignment: .leading, spacing: 6) {
                         Text("SigneX").font(.system(size: 15, weight: .bold)).foregroundColor(.white)
-                        Text("Рабочий подписыватель IPA (zsign)").font(.system(size: 12)).foregroundColor(.textGray)
+                        Text("Рабочий подписыватель IPA (Rust)").font(.system(size: 12)).foregroundColor(.textGray)
                     }
                 }
             }.padding(16)
