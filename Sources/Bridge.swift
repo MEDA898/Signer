@@ -15,11 +15,11 @@ func core_version() -> UnsafeMutablePointer<CChar>?
 @_silgen_name("free_string")
 func free_string(_ s: UnsafeMutablePointer<CChar>?)
 
-@_silgen_name("sign_app_folder")
-func sign_app_folder(
+@_silgen_name("sign_app_folder_der")
+func sign_app_folder_der(
     _ folder: UnsafePointer<CChar>,
-    _ p12: UnsafePointer<CChar>,
-    _ password: UnsafePointer<CChar>,
+    _ certDer: UnsafePointer<CChar>,
+    _ keyDer: UnsafePointer<CChar>,
     _ prov: UnsafePointer<CChar>,
     _ bundleID: UnsafePointer<CChar>,
     _ errBuf: UnsafeMutablePointer<CChar>,
