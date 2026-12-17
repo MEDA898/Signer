@@ -19,9 +19,6 @@ jobs:
           if [ -f "$SRC" ]; then
             sips -z 1024 1024 "$SRC" --out "$DST"
           fi
-
-      - name: Fix Contents.json filename
-        run: |
           cat > Sources/Assets.xcassets/AppIcon.appiconset/Contents.json << 'EOF'
           {
             "images" : [
@@ -35,6 +32,9 @@ jobs:
             "info" : {"author" : "xcode", "version" : 1}
           }
           EOF
+          cat > Sources/Assets.xcassets/Contents.json << 'EOF'
+          {"info":{"author":"xcode","version":1}}
+          EOF
 
       - name: Install Rust
         run: |
@@ -47,8 +47,28 @@ jobs:
           source $HOME/.cargo/env
           cd rust-core
           cargo build --target aarch64-apple-ios --release
-          echo "=== CHECKING LIB ==="
-          ls -la target/aarch64-apple-ios/release/
+
+      - name: Build zsign for iOS
+        run: |
+          git clone --depth 1 --recursive https://github.com/zhlynn/zsign.git zsign
+          git clone --depth 1 https://github.com/krzyzanowskim/OpenSSL.git OpenSSL
+          OPENSSL_FW="$PWD/OpenSSL/XCFramework/openssl.xcframework/ios-arm64/openssl.framework"
+          cd zsign
+          mkdir -p build_ios
+          for f in $(find src common -name '*.cpp'); do
+            xcrun --sdk iphoneos clang++ -arch arm64 -miphoneos-version-min=15.0 -std=c++11 \
+              -I src -I common -I third_party/minizip \
+              -I "$OPENSSL_FW/Headers" \
+              -c "$f" -o "build_ios/$(basename $f).o"
+          done
+          if [ -d third_party/minizip ]; then
+            for f in third_party/minizip/*.c; do
+              xcrun --sdk iphoneos clang -arch arm64 -miphoneos-version-min=15.0 \
+                -I third_party/minizip -c "$f" -o "build_ios/$(basename $f).o"
+            done
+          fi
+          libtool -static -o ../libzsign.a build_ios/*.o
+          cd ..
 
       - name: Install xcodegen
         run: brew install xcodegen
