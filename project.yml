@@ -1,8 +1,13 @@
 name: SigneX
 options:
-  bundleIdPrefix: com.yourname
+  bundleIdPrefix: com.SigneX
   deploymentTarget:
     iOS: "16.0"
+
+packages:
+  ZIPFoundation:
+    url: https://github.com/weichsel/ZIPFoundation.git
+    from: 0.9.18
 
 targets:
   SigneX:
@@ -16,9 +21,14 @@ targets:
         PRODUCT_NAME: SigneX
         CODE_SIGNING_ALLOWED: "NO"
         SWIFT_VERSION: "5.9"
+        CLANG_CXX_LANGUAGE_STANDARD: "gnu++14"
         GENERATE_INFOPLIST_FILE: "YES"
         INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
         INFOPLIST_KEY_CFBundleDisplayName: "SigneX"
         ASSETCATALOG_COMPILER_APPICON_NAME: "AppIcon"
-        OTHER_LDFLAGS: "-L$(SRCROOT)/rust-core/target/aarch64-apple-ios/release -lmysigner_core"
-        LIBRARY_SEARCH_PATHS: "$(SRCROOT)/rust-core/target/aarch64-apple-ios/release"
+        INFOPLIST_KEY_NSAppTransportSecurity_NSAllowsArbitraryLoads: "YES"
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/zsign/src $(SRCROOT)/zsign/common $(SRCROOT)/OpenSSL/XCFramework/openssl.xcframework/ios-arm64/openssl.framework/Headers"
+        LIBRARY_SEARCH_PATHS: "$(SRCROOT) $(SRCROOT)/rust-core/target/aarch64-apple-ios/release"
+        OTHER_LDFLAGS: "-L$(SRCROOT) -lzsign -lz -F$(SRCROOT)/OpenSSL/XCFramework/openssl.xcframework/ios-arm64 -framework openssl -L$(SRCROOT)/rust-core/target/aarch64-apple-ios/release -lmysigner_core"
+    dependencies:
+      - package: ZIPFoundation
