@@ -19,5 +19,6 @@ targets:
         GENERATE_INFOPLIST_FILE: "YES"
         INFOPLIST_KEY_UILaunchScreen_Generation: "YES"
         INFOPLIST_KEY_CFBundleDisplayName: "SigneX"
+        ASSETCATALOG_COMPILER_APPICON_NAME: "AppIcon"
         OTHER_LDFLAGS: "-L$(SRCROOT)/rust-core/target/aarch64-apple-ios/release -lmysigner_core"
         LIBRARY_SEARCH_PATHS: "$(SRCROOT)/rust-core/target/aarch64-apple-ios/release"
