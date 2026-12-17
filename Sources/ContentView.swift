@@ -799,4 +799,50 @@ struct SignProgressView: View {
                 if finished {
                     Button {
                         dismiss()
-                    } label:
+                    } label: {
+                        Text("ЗАКРЫТЬ")
+                            .font(.system(size: 16, weight: .heavy))
+                            .foregroundColor(.black)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 16)
+                            .background(Color.accentGreen)
+                            .clipShape(RoundedRectangle(cornerRadius: 16))
+                    }
+                    .padding(.horizontal)
+                    .padding(.bottom, 30)
+                }
+            }
+        }
+        .onAppear {
+            runSigning()
+        }
+    }
+
+    func runSigning() {
+        guard let ipa = ipaURL else {
+            finished = true
+            return
+        }
+        // Проверяем, что Rust-ядро может прочитать IPA
+        let valid = ipa.path.withCString { is_valid_ipa($0) }
+        let structure = ipa.path.withCString { is_valid_ipa_structure($0) }
+
+        // Симуляция прогресса
+        for i in 0..<steps.count {
+            DispatchQueue.main.asyncAfter(deadline: .now() + Double(i) * 0.8) {
+                currentStep = i
+                progress = Double(i + 1) / Double(steps.count)
+                if i == steps.count - 1 {
+                    finished = true
+                }
+            }
+        }
+
+        // Логика проверки
+        if valid && structure {
+            // Всё ок
+        } else {
+            // Показать ошибку
+        }
+    }
+}
