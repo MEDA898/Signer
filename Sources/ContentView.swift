@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 struct ContentView: View {
     @State private var ipaPath: String = ""
@@ -96,8 +97,10 @@ struct DocumentPicker: UIViewControllerRepresentable {
     var onPick: (URL) -> Void
 
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.data])
+        let ipaType = UTType(filenameExtension: "ipa") ?? .data
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [ipaType], asCopy: true)
         picker.delegate = context.coordinator
+        picker.allowsMultipleSelection = false
         return picker
     }
 
@@ -111,7 +114,6 @@ struct DocumentPicker: UIViewControllerRepresentable {
 
         func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
             guard let url = urls.first else { return }
-            url.startAccessingSecurityScopedResource()
             onPick(url)
         }
     }
