@@ -1,7 +1,7 @@
 import SwiftUI
 
 @main
-struct MySignerApp: App {
+struct SigneXApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
