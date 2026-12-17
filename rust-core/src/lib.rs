@@ -3,7 +3,7 @@ use std::fs::{self, File};
 use std::io::Read;
 use std::path::Path;
 
-use apple_codesign::signing::{SettingsScope, SigningSettings, UnifiedSigner};
+use apple_codesign::{SettingsScope, SigningSettings, UnifiedSigner};
 use sha2::{Digest, Sha256};
 use x509_certificate::signing::InMemorySigningKeyPair;
 use x509_certificate::CapturedX509Certificate;
@@ -135,6 +135,7 @@ fn sign_der_impl(app: &str, cert_path: &str, key_path: &str, prov: &str) -> Resu
     let mut settings = SigningSettings::default();
     settings.set_signing_key(&key, cert);
     settings.chain_apple_certificates();
+    settings.set_team_id_from_signing_certificate();
     settings
         .set_entitlements_xml(SettingsScope::Main, entitlements)
         .map_err(|e| format!("Entitlements: {e}"))?;
